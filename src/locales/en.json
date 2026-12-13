@@ -40,5 +40,13 @@
   "home": {
     "title": "Home",
     "logout": "Log out"
+  },
+  "camera": {
+    "permission": "Camera access is required.",
+    "allow": "Allow camera",
+    "settings": "Open settings",
+    "noDevice": "No camera available",
+    "capture": "Take photo",
+    "retake": "Retake"
   }
 }

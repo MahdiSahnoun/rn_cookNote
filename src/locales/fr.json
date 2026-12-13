@@ -40,5 +40,13 @@
   "home": {
     "title": "Accueil",
     "logout": "Se déconnecter"
+  },
+  "camera": {
+    "permission": "L’accès à la caméra est nécessaire.",
+    "allow": "Autoriser la caméra",
+    "settings": "Ouvrir les réglages",
+    "noDevice": "Aucune caméra disponible",
+    "capture": "Prendre une photo",
+    "retake": "Reprendre"
   }
 }

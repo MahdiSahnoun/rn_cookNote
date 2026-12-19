@@ -1,43 +1,49 @@
-import "@/global.css"
-import { LanguageProvider } from "@/hooks/useTranslation"
-import { persistor, store } from "@/store/redux"
-import { useZustandAuthStore } from "@/store/zustand"
-import { Stack } from "expo-router"
-import * as SplashScreen from "expo-splash-screen"
-import { useEffect } from "react"
-import { Provider } from "react-redux"
-import { PersistGate } from "redux-persist/integration/react"
+import { useStoresHydrated } from '@/hooks/useStoresHydrated'; //mel mmkv
+import { useIsLoggedIn } from '@/store/useAuthStore'; //mel zzzzzzzzustand
+import { ThemeProvider, useTheme } from '@/theme/ThemeContext'
+import { Stack } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
+import { useEffect } from 'react'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-SplashScreen.preventAutoHideAsync()
+// Le splash natif reste affiché tant qu'on ne l'a pas caché explicitement.
+void SplashScreen.preventAutoHideAsync()
 
-function ZustandPersistor() {
-    const setHydrated = useZustandAuthStore((state) => state.setHydrated)
+function RootNavigator() {
+  const { colors } = useTheme()
+  const hydrated = useStoresHydrated()
+  const isLoggedIn = useIsLoggedIn()
 
-    useEffect(() => {
-        const finish = () => setHydrated()
-        const unsubscribe = useZustandAuthStore.persist.onFinishHydration(finish)
-        if (useZustandAuthStore.persist.hasHydrated()) {
-            finish()
-        } else {
-            useZustandAuthStore.persist.rehydrate()
-        }
-        return unsubscribe
-    }, [setHydrated])
+  // On ne cache le splash qu'une fois TOUS les stores réhydratés depuis MMKV.
+  useEffect(() => {
+    if (hydrated) SplashScreen.hide()
+  }, [hydrated])
 
-    return null
+  if (!hydrated) return null
+
+  // Flux public / privé : Stack.Protected n'expose un groupe d'écrans que si `guard` est vrai.
+  // Quand currentUserId change (connexion / déconnexion), Expo Router redirige automatiquement.
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={!isLoggedIn}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={isLoggedIn}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      </Stack.Protected>
+    </Stack>
+  )
 }
 
 export default function RootLayout() {
-    useEffect(() => {
-        SplashScreen.hideAsync()
-    }, [])
-
-    return <Provider store={store}>
-        <PersistGate persistor={persistor} loading={null}>
-            <LanguageProvider>
-                <ZustandPersistor />
-                <Stack screenOptions={{ headerShown: false }} />
-            </LanguageProvider>
-        </PersistGate>
-    </Provider>
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <RootNavigator />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  )
 }

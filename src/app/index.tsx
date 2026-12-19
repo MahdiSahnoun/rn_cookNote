@@ -1,9 +1,8 @@
-import { useAuth } from "@/store/useAuth"
-import { Redirect } from "expo-router"
+import { Redirect } from 'expo-router'
+import { useIsLoggedIn } from '@/store/useAuthStore'
 
+// Point d'entrée "/" : redirige selon la session.
 export default function Index() {
-    const { hydrated, isAuthenticated } = useAuth()
-
-    if (!hydrated) return null
-    return <Redirect href={isAuthenticated ? "/home" : "/login"} />
+  const isLoggedIn = useIsLoggedIn()
+  return <Redirect href={isLoggedIn ? '/discover' : '/login'} />
 }

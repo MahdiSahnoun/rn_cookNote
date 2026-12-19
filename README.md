@@ -1,56 +1,127 @@
-# Welcome to your Expo app 👋
+# CookNote
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application mobile de recettes pour étudiants à petit budget : catalogue de recettes, recherche, favoris, recettes personnelles, liste de courses, carnet de cuisine avec photos et scan de QR codes.
 
-## Get started
+Projet du module **Cross Platform React Native**. L'application est **100 % locale** : pas de backend, pas d'appel réseau.
 
-1. Install dependencies
+## Type de projet et choix techniques
 
-   ```bash
-   npm install
-   ```
+| Élément | Choix |
+|---|---|
+| Type de projet | **Expo** (SDK 58) avec **development build** (`expo-dev-client`), car VisionCamera et MMKV contiennent du code natif : l'app ne tourne pas dans Expo Go |
+| Navigation | **Expo Router** (routes fichiers dans `src/app/`), Stack + Tabs + modale, routes typées (`experiments.typedRoutes`) |
+| Langage | TypeScript strict + `noUncheckedIndexedAccess`, aucun `any` |
+| État | Zustand (5 stores) + middleware `persist` |
+| Stockage | react-native-mmkv (adaptateur `createJSONStorage` dans `src/store/storage.ts`) |
+| Thème | Context API (`src/theme/ThemeContext.tsx`), persisté dans MMKV |
+| Caméra / QR | react-native-vision-camera 5 + react-native-vision-camera-barcode-scanner (scan QR sur Android) |
+| Galerie | expo-image-picker |
+| Photos persistées | expo-file-system (copie dans le dossier documents de l'app) |
+| Hash du mot de passe | expo-crypto (SHA-256 salé) |
+| Splash / icône | expo-splash-screen, icône adaptative Android |
 
-2. Start the app
+**Pourquoi Expo Router ?** Il était déjà en place dans le projet de départ. Chaque fichier de `src/app/` est une route : la structure de navigation se lit dans l'arborescence. `Stack.Protected` gère le flux public / privé, et les typed routes signalent à la compilation tout lien vers un écran qui n'existe pas.
 
-   ```bash
-   npx expo start
-   ```
+## Installation
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Prérequis : Node 20+, Android Studio (SDK + émulateur) ou un téléphone Android en mode développeur, JDK 17.
 
 ```bash
-npm run reset-project
+npm install
+npx expo run:android      # compile l'app native (development build) et l'installe
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Ensuite, pour relancer seulement le serveur JS :
 
-### Other setup steps
+```bash
+npm start
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Scripts
 
-## Learn more
+| Commande | Rôle |
+|---|---|
+| `npm run android` | Build natif + lancement Android |
+| `npm start` | Serveur Metro |
+| `npm run typecheck` | Vérification TypeScript (app + tests) |
+| `npm run lint` | ESLint |
+| `npm test` | Tests unitaires (scaleQuantity, validateurs, garde `isRecipe`, QR, dates, recherche) |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Générer l'APK
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease
+# APK : android/app/build/outputs/apk/release/app-release.apk
+```
 
-## Join the community
+(ou `npx eas-cli build -p android --profile preview` avec un compte Expo)
 
-Join our community of developers creating universal apps.
+## Architecture
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```text
+assets/
+  data/recipes.json        Catalogue (20 recettes, 5 catégories)
+  images/recipes/          Images locales des recettes
+src/
+  app/                     Routes Expo Router (fichiers minces qui affichent les écrans)
+    (auth)/                Flux public : login, register
+    (tabs)/                Flux privé : discover, recipes, shopping, journal (un Stack par onglet)
+    profile.tsx            Profil (ouvert depuis le header)
+    scan.tsx               Scanner QR (modale)
+  screens/                 Écrans (interface + interactions)
+  components/              Atomic Design
+    atoms/                 Text, Button, Input, Badge, Chip, Icon, IconButton
+    molecules/             SearchBar, RecipeCard, RatingStars, ServingsSelector, StateView, ...
+    organisms/             Header, RecipeList, CameraModal, IngredientsEditor, StepsEditor, ...
+    templates/             AppLayout (zone sûre, barre d'état, header, clavier, défilement)
+  navigation/types.ts      Paramètres typés des routes
+  repositories/            recipeRepository : seul accès au JSON (Promises + délai simulé)
+  store/                   storage.ts (MMKV) + 5 stores Zustand
+  hooks/                   useDebounce, useAsync, useStoresHydrated, useCameraAccess, ...
+  theme/                   colors.ts, ThemeContext.tsx
+  types/                   Recipe, User, ShoppingItem, JournalEntry, Status
+  utils/                   scaleQuantity, validators, guards, photoStorage, hash, qr, dates, search
+tests/                     Tests unitaires
+docs/qr-codes-test.pdf     QR codes de test (20 recettes + 1 id inconnu + 1 QR non CookNote)
+```
+
+Flux des données : **Écran → Store Zustand → Repository (catalogue) ou middleware persist (MMKV)**. Les écrans n'importent jamais le JSON ni MMKV.
+
+## Stores Zustand
+
+| Store | Contenu | Persisté |
+|---|---|---|
+| `useAuthStore` | comptes (hash + sel), session, inscription / connexion (actions async + `status`) | comptes, session |
+| `useRecipesStore` | catalogue (async + `status` + retry), recette du jour, recettes perso (CRUD), réglage « Simuler des erreurs » | recettes perso, réglage |
+| `useFavoritesStore` | ids des recettes favorites | oui |
+| `useShoppingStore` | articles de courses, cocher, supprimer les cochés, vider | oui |
+| `useJournalStore` | entrées du carnet (photo, date, note, commentaire) | oui |
+
+Valeurs dérivées : `usePurchasedCount()` (articles achetés / total, avec `useShallow`) et `useAverageRating()` (note moyenne du carnet).
+
+**Séparation des utilisateurs :** les stores privés rangent leurs données dans un dictionnaire `{ [userId]: données }`. Les sélecteurs ne lisent que la case de l'utilisateur connecté.
+
+**Réhydratation :** `useStoresHydrated()` attend `persist.hasHydrated()` / `onFinishHydration()` des 5 stores avant de cacher le splash.
+
+## Fonctionnalités
+
+- Inscription / connexion locales, validation champ par champ, mot de passe hashé, session persistée
+- Découvrir : recette du jour (`getRandom`), grille des catégories (FlatList 2 colonnes), recherche avec debounce 400 ms (titre + ingrédients, sans accents), filtres difficulté / durée max
+- États chargement / vide / erreur + « Réessayer » ; mode « Simuler des erreurs » dans le Profil (1 requête sur 3 échoue)
+- Détail recette : sélecteur 1 à 8 personnes avec quantités recalculées, favori, ajout à la liste de courses
+- Mes recettes : segments Favoris / Créées par moi, formulaire de création / modification (listes dynamiques, photo caméra ou galerie, validation), suppression avec confirmation
+- Courses : SectionList par recette, cocher, retirer les cochés, tout vider, compteur
+- Carnet : entrées avec photo, date, note 1 à 5, commentaire ; recette choisie dans une liste ou par scan QR
+- QR : `cooknote://recipe/{id}`, message clair si l'id est inconnu ou si le QR n'est pas un QR CookNote
+- Permission caméra refusée : message + bouton vers les réglages
+- Profil : thème clair / sombre, statistiques, simulation d'erreurs, déconnexion, suppression du compte et de ses données (bonus)
+
+## Captures d'écran
+
+_À ajouter._
+
+## Répartition des tâches
+
+Projet réalisé seul.
+# rn_cookNote

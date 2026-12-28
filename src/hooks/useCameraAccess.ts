@@ -1,10 +1,14 @@
 import { useIsFocused } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AppState } from 'react-native'
-import { useCameraPermissions } from 'expo-camera'
+import { useCameraPermission } from 'react-native-vision-camera'
 
+// Permission caméra (VisionCamera) + état actif : la caméra ne tourne que si
+// l'écran est affiché ET l'app au premier plan (batterie, vie privée).
 export function useCameraAccess(visible = true) {
-  const [permission, requestPermission] = useCameraPermissions()
+  // canRequestPermission est faux après un refus : le système ne repose plus la
+  // question, il faut passer par les réglages. Le statut est relu au retour dans l'app.
+  const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission()
   const isFocused = useIsFocused()
   const [appActive, setAppActive] = useState(AppState.currentState === 'active')
 
@@ -14,20 +18,13 @@ export function useCameraAccess(visible = true) {
   }, [])
 
   useEffect(() => {
-    if (visible && permission && !permission.granted && permission.canAskAgain) {
-      void requestPermission()
-    }
-  }, [visible, permission, requestPermission])
-
-  const hasPermission = permission?.granted ?? false
-  const canAskAgain = permission?.canAskAgain ?? true
+    if (visible && canRequestPermission) void requestPermission()
+  }, [visible, canRequestPermission, requestPermission])
 
   return {
     hasPermission,
-    canAskAgain,
-    requestPermission: async () => {
-      await requestPermission()
-    },
+    canAskAgain: canRequestPermission,
+    requestPermission,
     isActive: visible && isFocused && appActive && hasPermission,
   }
 }

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { readThemeMode, writeThemeMode } from '@/store/storage'
 import { darkColors, lightColors, type ThemeColors, type ThemeMode } from './colors'
 
@@ -12,18 +12,13 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>('light')
-
-  useEffect(() => {
-    readThemeMode().then((saved) => {
-      if (saved === 'light' || saved === 'dark') setMode(saved)
-    })
-  }, [])
+  // Lecture synchrone dans MMKV : le bon thème est appliqué dès le premier affichage.
+  const [mode, setMode] = useState<ThemeMode>(() => readThemeMode() ?? 'light')
 
   const toggleTheme = useCallback(() => {
     setMode((current) => {
       const next: ThemeMode = current === 'light' ? 'dark' : 'light'
-      void writeThemeMode(next)
+      writeThemeMode(next)
       return next
     })
   }, [])

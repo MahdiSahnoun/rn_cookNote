@@ -1,7 +1,3 @@
-import { router } from 'expo-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, View } from 'react-native'
-import { useShallow } from 'zustand/react/shallow'
 import Button from '@/components/atoms/Button'
 import Chip from '@/components/atoms/Chip'
 import IconButton from '@/components/atoms/IconButton'
@@ -18,6 +14,10 @@ import { useCurrentUser } from '@/store/useAuthStore'
 import { useRecipesStore } from '@/store/useRecipesStore'
 import { spacing } from '@/theme/colors'
 import { CATEGORIES, DIFFICULTIES, DIFFICULTY_LABELS, type Difficulty, type Recipe } from '@/types/Recipe'
+import { router } from 'expo-router'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { FlatList, View } from 'react-native'
+import { useShallow } from 'zustand/react/shallow'
 
 const DURATION_FILTERS = [15, 30, 60] as const
 

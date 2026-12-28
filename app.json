@@ -47,7 +47,7 @@
         "expo-image-picker",
         {
           "photosPermission": "CookNote accède à vos photos pour illustrer vos recettes et votre carnet.",
-          "cameraPermission": false,
+          "cameraPermission": "CookNote utilise la caméra pour photographier vos plats et scanner les QR codes de recettes.",
           "microphonePermission": false
         }
       ],

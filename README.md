@@ -24,7 +24,7 @@ Projet du module **Cross Platform React Native**. L'application est **100 % loca
 
 ## Installation
 
-Prérequis : Node 20+, Android Studio (SDK + émulateur) ou un téléphone Android en mode développeur, JDK 17.
+Prérequis : Node 22.13+, Android Studio (SDK + émulateur) ou un téléphone Android en mode développeur, JDK 17.
 
 ```bash
 npm install

@@ -1,35 +1,30 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { createMMKV } from 'react-native-mmkv'
 import { createJSONStorage, type StateStorage } from 'zustand/middleware'
 import type { ThemeMode } from '@/theme/colors'
 
-const asyncStorageAdapter: StateStorage = {
-  getItem: async (name) => {
-    const value = await AsyncStorage.getItem(name)
-    return value ?? null
-  },
-  setItem: async (name, value) => {
-    await AsyncStorage.setItem(name, value)
-  },
-  removeItem: async (name) => {
-    await AsyncStorage.removeItem(name)
+// Seul fichier qui connaît MMKV : les stores passent par `zustandStorage`,
+// les écrans passent par les stores.
+const storage = createMMKV({ id: 'cooknote' })
+
+// Adaptateur MMKV -> interface attendue par le middleware persist.
+// MMKV est synchrone : pas de Promise, les stores sont relus dès leur création.
+const mmkvAdapter: StateStorage = {
+  getItem: (name) => storage.getString(name) ?? null,
+  setItem: (name, value) => storage.set(name, value),
+  removeItem: (name) => {
+    storage.remove(name)
   },
 }
 
-export const zustandStorage = createJSONStorage(() => asyncStorageAdapter)
+export const zustandStorage = createJSONStorage(() => mmkvAdapter)
 
 const THEME_KEY = 'theme-mode'
 
-export async function readThemeMode(): Promise<ThemeMode | null> {
-  try {
-    const value = await AsyncStorage.getItem(THEME_KEY)
-    return value === 'light' || value === 'dark' ? value : null
-  } catch {
-    return null
-  }
+export function readThemeMode(): ThemeMode | null {
+  const value = storage.getString(THEME_KEY)
+  return value === 'light' || value === 'dark' ? value : null
 }
 
-export async function writeThemeMode(mode: ThemeMode): Promise<void> {
-  try {
-    await AsyncStorage.setItem(THEME_KEY, mode)
-  } catch {}
+export function writeThemeMode(mode: ThemeMode): void {
+  storage.set(THEME_KEY, mode)
 }

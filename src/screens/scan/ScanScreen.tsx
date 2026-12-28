@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CameraView, type BarcodeScanningResult } from 'expo-camera'
+import { Camera, useCameraDevice } from 'react-native-vision-camera'
+import { useBarcodeScannerOutput, type Barcode, type TargetBarcodeFormat } from 'react-native-vision-camera-barcode-scanner'
 import Button from '@/components/atoms/Button'
 import IconButton from '@/components/atoms/IconButton'
 import Text from '@/components/atoms/Text'
@@ -16,6 +17,9 @@ import { radius, spacing } from '@/theme/colors'
 import type { Recipe, RecipeInput } from '@/types/Recipe'
 import { parseRecipeQrCode, parseSharedQrCode } from '@/utils/qr'
 import { recipeSignature } from '@/utils/recipeTransfer'
+
+// Constante hors du composant : la même référence évite de recréer le scanner à chaque rendu.
+const QR_FORMATS: TargetBarcodeFormat[] = ['qr-code']
 
 type ScanState = { type: 'scanning' } | { type: 'shared'; recipe: RecipeInput } | { type: 'checking' } | { type: 'error'; message: string }
 
@@ -69,12 +73,20 @@ function ScanScreen() {
     }
   }
 
-  const handleBarCodeScanned = (scanningResult: BarcodeScanningResult) => {
-    const value = scanningResult.data
+  const handleBarcodes = (barcodes: Barcode[]) => {
+    const value = barcodes[0]?.rawValue
     if (!value || busy.current || scan.type !== 'scanning') return
     busy.current = true
     void handleCode(value)
   }
+
+  const device = useCameraDevice('back')
+  const scannerOutput = useBarcodeScannerOutput({
+    barcodeFormats: QR_FORMATS,
+    onBarcodeScanned: handleBarcodes,
+    onError: (error) => setScan({ type: 'error', message: getErrorMessage(error) }),
+  })
+  const outputs = useMemo(() => [scannerOutput], [scannerOutput])
 
   const scanAgain = () => {
     busy.current = false
@@ -83,17 +95,14 @@ function ScanScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      {hasPermission ? (
-        <CameraView
-          style={{ flex: 1 }}
-          facing="back"
-          barcodeScannerSettings={{
-            barcodeTypes: ['qr'],
-          }}
-          onBarcodeScanned={scan.type === 'scanning' && isActive ? handleBarCodeScanned : undefined}
-        />
-      ) : (
+      {!hasPermission ? (
         <CameraPermissionView canAskAgain={canAskAgain} onRequest={() => void requestPermission()} color="#FFFFFF" />
+      ) : device ? (
+        <Camera style={{ flex: 1 }} device={device} isActive={isActive} outputs={outputs} />
+      ) : (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text color="#FFFFFF">Aucune caméra disponible.</Text>
+        </View>
       )}
 
       <View style={{ position: 'absolute', top: insets.top + spacing.sm, left: spacing.md, right: spacing.md, flexDirection: 'row', alignItems: 'center' }}>

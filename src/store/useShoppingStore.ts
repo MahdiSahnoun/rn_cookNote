@@ -5,6 +5,7 @@ import { persist } from 'zustand/middleware'
 import { useShallow } from 'zustand/react/shallow'
 import type { Recipe } from '@/types/Recipe'
 import type { ShoppingItem } from '@/types/ShoppingItem'
+import { mergeIngredients, toShoppingLine, type ShoppingLine } from '@/utils/mergeIngredients'
 import { scaleQuantity } from '@/utils/scaleQuantity'
 import { getCurrentUserId, useAuthStore } from './useAuthStore'
 import { zustandStorage } from './storage'
@@ -16,7 +17,8 @@ type ShoppingState = {
 
 type ShoppingActions = {
   addFromRecipe: (recipe: Recipe, servings: number) => void
-  toggleItem: (itemId: string) => void
+  // Plusieurs ids : une ligne fusionnée coche tous ses articles d'un coup.
+  setItemsChecked: (itemIds: readonly string[], checked: boolean) => void
   removeChecked: () => void
   clear: () => void
   clearUser: (userId: string) => void
@@ -53,8 +55,8 @@ export const useShoppingStore = create<ShoppingStore>()(
             return [...items.filter((item) => item.recipeId !== recipe.id), ...newItems]
           }),
 
-        toggleItem: (itemId) =>
-          updateMine((items) => items.map((item) => (item.id === itemId ? { ...item, checked: !item.checked } : item))),
+        setItemsChecked: (itemIds, checked) =>
+          updateMine((items) => items.map((item) => (itemIds.includes(item.id) ? { ...item, checked } : item))),
 
         removeChecked: () => updateMine((items) => items.filter((item) => !item.checked)),
 
@@ -87,7 +89,7 @@ export function usePurchasedCount(): { purchased: number; total: number } {
   )
 }
 
-export type ShoppingSection = { recipeId: string; title: string; data: ShoppingItem[] }
+export type ShoppingSection = { recipeId: string; title: string; data: ShoppingLine[] }
 
 // Regroupement par recette pour la SectionList (reduce + Object.values).
 export function useShoppingSections(): ShoppingSection[] {
@@ -95,10 +97,16 @@ export function useShoppingSections(): ShoppingSection[] {
   return useMemo(() => {
     const groups = items.reduce<Record<string, ShoppingSection>>((acc, item) => {
       const section = acc[item.recipeId] ?? { recipeId: item.recipeId, title: item.recipeTitle, data: [] }
-      section.data.push(item)
+      section.data.push(toShoppingLine(item))
       acc[item.recipeId] = section
       return acc
     }, {})
     return Object.values(groups)
   }, [items])
+}
+
+// Bonus : une seule section où les ingrédients identiques sont additionnés.
+export function useMergedShoppingSections(): ShoppingSection[] {
+  const items = useShoppingItems()
+  return useMemo(() => [{ recipeId: 'merged', title: 'Toutes les recettes', data: mergeIngredients(items) }], [items])
 }

@@ -3,17 +3,21 @@ import { useTheme } from '@/theme/ThemeContext'
 import { radius } from '@/theme/colors'
 import Icon, { type IconName } from './Icon'
 
+// plain : icône seule ; surface : pastille claire ; primary : action principale de l'écran.
+export type IconButtonVariant = 'plain' | 'surface' | 'primary'
+
 type IconButtonProps = {
   name: IconName
   onPress: () => void
   accessibilityLabel: string
   color?: string
-  filled?: boolean
+  variant?: IconButtonVariant
   size?: number
 }
 
-function IconButton({ name, onPress, accessibilityLabel, color, filled = false, size = 22 }: IconButtonProps) {
+function IconButton({ name, onPress, accessibilityLabel, color, variant = 'plain', size = 22 }: IconButtonProps) {
   const { colors } = useTheme()
+  const backgrounds: Record<IconButtonVariant, string> = { plain: 'transparent', surface: colors.surface, primary: colors.primary }
   return (
     <Pressable
       onPress={onPress}
@@ -26,11 +30,11 @@ function IconButton({ name, onPress, accessibilityLabel, color, filled = false, 
         borderRadius: radius.pill,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: filled ? colors.surface : 'transparent',
+        backgroundColor: backgrounds[variant],
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Icon name={name} size={size} color={color} />
+      <Icon name={name} size={size} color={color ?? (variant === 'primary' ? colors.onPrimary : undefined)} />
     </Pressable>
   )
 }

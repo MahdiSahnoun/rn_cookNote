@@ -22,14 +22,16 @@ function RootNavigator() {
   if (!hydrated) return null
 
   // Flux public / privé : Stack.Protected n'expose un groupe d'écrans que si `guard` est vrai.
-  // Quand currentUserId change (connexion / déconnexion), Expo Router redirige automatiquement.
+  // Quand currentUserId change (connexion / déconnexion), `redirectTo` remplace directement
+  // l'écran devenu interdit par l'autre groupe. Sans lui, Expo Router repasse par `index`,
+  // qui n'affiche rien : l'écran restait blanc après la déconnexion.
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="index" />
-      <Stack.Protected guard={!isLoggedIn}>
+      <Stack.Protected guard={!isLoggedIn} redirectTo="(tabs)">
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={isLoggedIn}>
+      <Stack.Protected guard={isLoggedIn} redirectTo="(auth)">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />

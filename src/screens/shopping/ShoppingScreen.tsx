@@ -1,18 +1,27 @@
 import { router } from 'expo-router'
+import { useState } from 'react'
 import { Alert, Pressable, SectionList, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
 import Button from '@/components/atoms/Button'
 import Icon from '@/components/atoms/Icon'
 import Text from '@/components/atoms/Text'
+import SegmentedControl from '@/components/molecules/SegmentedControl'
 import StateView from '@/components/molecules/StateView'
 import AppLayout from '@/components/templates/AppLayout'
-import { usePurchasedCount, useShoppingSections, useShoppingStore } from '@/store/useShoppingStore'
+import { useMergedShoppingSections, usePurchasedCount, useShoppingSections, useShoppingStore } from '@/store/useShoppingStore'
 import { useTheme } from '@/theme/ThemeContext'
 import { radius, spacing } from '@/theme/colors'
-import type { ShoppingItem } from '@/types/ShoppingItem'
+import type { ShoppingLine } from '@/utils/mergeIngredients'
 import { formatQuantity } from '@/utils/scaleQuantity'
 
-function ShoppingRow({ item, onToggle }: { item: ShoppingItem; onToggle: () => void }) {
+type ShoppingView = 'recipe' | 'merged'
+
+const VIEWS = [
+  { value: 'recipe', label: 'Par recette' },
+  { value: 'merged', label: 'Fusionnée' },
+] as const
+
+function ShoppingRow({ item, onToggle }: { item: ShoppingLine; onToggle: () => void }) {
   const { colors } = useTheme()
   return (
     <Pressable
@@ -22,9 +31,16 @@ function ShoppingRow({ item, onToggle }: { item: ShoppingItem; onToggle: () => v
       style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.md, backgroundColor: colors.surface }}
     >
       <Icon name={item.checked ? 'checkbox' : 'square-outline'} size={22} color={item.checked ? colors.primary : colors.textMuted} />
-      <Text style={{ flex: 1, textDecorationLine: item.checked ? 'line-through' : 'none' }} muted={item.checked}>
-        {item.name}
-      </Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ textDecorationLine: item.checked ? 'line-through' : 'none' }} muted={item.checked}>
+          {item.name}
+        </Text>
+        {item.recipeTitles.length > 1 ? (
+          <Text variant="caption" muted>
+            {item.recipeTitles.join(' · ')}
+          </Text>
+        ) : null}
+      </View>
       <Text variant="label" muted>{`${formatQuantity(item.quantity)} ${item.unit}`}</Text>
     </Pressable>
   )
@@ -32,11 +48,14 @@ function ShoppingRow({ item, onToggle }: { item: ShoppingItem; onToggle: () => v
 
 function ShoppingScreen() {
   const { colors } = useTheme()
-  const sections = useShoppingSections()
+  const [view, setView] = useState<ShoppingView>('recipe')
+  const recipeSections = useShoppingSections()
+  const mergedSections = useMergedShoppingSections()
+  const sections = view === 'merged' ? mergedSections : recipeSections
   // Valeur dérivée exposée par le store (sélecteur + useShallow).
   const { purchased, total } = usePurchasedCount()
-  const { toggleItem, removeChecked, clear } = useShoppingStore(
-    useShallow((state) => ({ toggleItem: state.toggleItem, removeChecked: state.removeChecked, clear: state.clear })),
+  const { setItemsChecked, removeChecked, clear } = useShoppingStore(
+    useShallow((state) => ({ setItemsChecked: state.setItemsChecked, removeChecked: state.removeChecked, clear: state.clear })),
   )
 
   const confirmClear = () =>
@@ -62,9 +81,10 @@ function ShoppingScreen() {
             <Button title="Retirer les cochés" icon="checkmark-done" variant="secondary" compact style={{ flex: 1 }} onPress={removeChecked} disabled={purchased === 0} />
             <Button title="Tout vider" icon="trash-outline" variant="danger" compact style={{ flex: 1 }} onPress={confirmClear} />
           </View>
+          <SegmentedControl options={VIEWS} value={view} onChange={setView} />
           <SectionList
             sections={sections}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) => item.key}
             stickySectionHeadersEnabled={false}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: spacing.xl }}
@@ -87,7 +107,7 @@ function ShoppingScreen() {
                   borderBottomRightRadius: index === section.data.length - 1 ? radius.md : 0,
                 }}
               >
-                <ShoppingRow item={item} onToggle={() => toggleItem(item.id)} />
+                <ShoppingRow item={item} onToggle={() => setItemsChecked(item.itemIds, !item.checked)} />
               </View>
             )}
           />

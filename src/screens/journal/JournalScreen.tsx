@@ -23,7 +23,7 @@ function JournalScreen() {
       subtitle={entries.length > 0 ? `${entries.length} plat(s) réalisé(s) · moyenne ${formatQuantity(average)}/5` : undefined}
       scroll={false}
       inTabs
-      headerRight={<IconButton name="add-circle" size={30} accessibilityLabel="Nouvelle entrée" onPress={() => router.push('/journal/form')} />}
+      headerRight={<IconButton name="add" variant="primary" size={26} accessibilityLabel="Nouvelle entrée" onPress={() => router.push('/journal/form')} />}
     >
       <FlatList
         data={entries}

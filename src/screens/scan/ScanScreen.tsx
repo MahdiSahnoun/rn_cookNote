@@ -11,21 +11,48 @@ import { getErrorMessage } from '@/hooks/useAsync'
 import { useCameraAccess } from '@/hooks/useCameraAccess'
 import type { ScanParams } from '@/navigation/types'
 import { RecipeNotFoundError } from '@/repositories/recipeRepository'
-import { useRecipesStore } from '@/store/useRecipesStore'
+import { useMyRecipes, useRecipesStore } from '@/store/useRecipesStore'
 import { radius, spacing } from '@/theme/colors'
-import { parseRecipeQrCode } from '@/utils/qr'
+import type { Recipe, RecipeInput } from '@/types/Recipe'
+import { parseRecipeQrCode, parseSharedQrCode } from '@/utils/qr'
+import { recipeSignature } from '@/utils/recipeTransfer'
 
-type ScanState = { type: 'scanning' } | { type: 'checking' } | { type: 'error'; message: string }
+type ScanState = { type: 'scanning' } | { type: 'shared'; recipe: RecipeInput } | { type: 'checking' } | { type: 'error'; message: string }
 
 function ScanScreen() {
   const insets = useSafeAreaInsets()
   const { mode = 'detail', entryId } = useLocalSearchParams<ScanParams>()
   const getRecipeById = useRecipesStore((state) => state.getRecipeById)
+  const importRecipes = useRecipesStore((state) => state.importRecipes)
+  const myRecipes = useMyRecipes()
   const { hasPermission, canAskAgain, requestPermission, isActive } = useCameraAccess()
   const [scan, setScan] = useState<ScanState>({ type: 'scanning' })
   const busy = useRef(false)
 
+  const openRecipe = (recipe: Recipe) => {
+    if (mode === 'journal') {
+      router.dismissTo({
+        pathname: '/journal/form',
+        params: { scannedRecipeId: recipe.id, scannedRecipeTitle: recipe.title, scanId: String(Date.now()), ...(entryId ? { entryId } : {}) },
+      })
+    } else {
+      router.dismissTo({ pathname: '/discover/recipe/[id]', params: { id: recipe.id } })
+    }
+  }
+
+  // Recette partagée : si on la possède déjà, on l'ouvre au lieu de la dupliquer.
+  const acceptShared = (input: RecipeInput) => {
+    const signature = recipeSignature(input)
+    const recipe = importRecipes([input])[0] ?? myRecipes.find((mine) => recipeSignature(mine) === signature)
+    if (recipe) openRecipe(recipe)
+  }
+
   const handleCode = async (value: string) => {
+    const shared = parseSharedQrCode(value)
+    if (shared) {
+      setScan({ type: 'shared', recipe: shared })
+      return
+    }
     const recipeId = parseRecipeQrCode(value)
     if (!recipeId) {
       setScan({ type: 'error', message: "Ce QR code n'est pas un QR code CookNote." })
@@ -33,15 +60,7 @@ function ScanScreen() {
     }
     setScan({ type: 'checking' })
     try {
-      const recipe = await getRecipeById(recipeId)
-      if (mode === 'journal') {
-        router.dismissTo({
-          pathname: '/journal/form',
-          params: { scannedRecipeId: recipe.id, scannedRecipeTitle: recipe.title, scanId: String(Date.now()), ...(entryId ? { entryId } : {}) },
-        })
-      } else {
-        router.dismissTo({ pathname: '/discover/recipe/[id]', params: { id: recipe.id } })
-      }
+      openRecipe(await getRecipeById(recipeId))
     } catch (error) {
       setScan({
         type: 'error',
@@ -88,7 +107,15 @@ function ScanScreen() {
         <>
           <View pointerEvents="none" style={{ position: 'absolute', top: '30%', alignSelf: 'center', width: 240, height: 240, borderRadius: radius.xl, borderWidth: 3, borderColor: '#FFFFFF' }} />
           <View style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: insets.bottom + spacing.xl, gap: spacing.md, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: radius.lg, padding: spacing.lg }}>
-            {scan.type === 'error' ? (
+            {scan.type === 'shared' ? (
+              <>
+                <Text color="#FFFFFF" align="center">
+                  {`Recette partagée : « ${scan.recipe.title} »`}
+                </Text>
+                <Button title="Ajouter à mes recettes" icon="add" onPress={() => acceptShared(scan.recipe)} />
+                <Button title="Annuler" variant="secondary" onPress={scanAgain} />
+              </>
+            ) : scan.type === 'error' ? (
               <>
                 <Text color="#FFFFFF" align="center">
                   {scan.message}

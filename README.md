@@ -45,7 +45,7 @@ npm start
 | `npm start` | Serveur Metro |
 | `npm run typecheck` | Vérification TypeScript (app + tests) |
 | `npm run lint` | ESLint |
-| `npm test` | Tests unitaires (scaleQuantity, validateurs, garde `isRecipe`, QR, dates, recherche) |
+| `npm test` | Tests unitaires (scaleQuantity, validateurs, garde `isRecipe`, QR, dates, recherche, fusion, export / import) |
 
 ## Générer l'APK
 
@@ -116,6 +116,13 @@ Valeurs dérivées : `usePurchasedCount()` (articles achetés / total, avec `use
 - QR : `cooknote://recipe/{id}`, message clair si l'id est inconnu ou si le QR n'est pas un QR CookNote
 - Permission caméra refusée : message + bouton vers les réglages
 - Profil : thème clair / sombre, statistiques, simulation d'erreurs, déconnexion, suppression du compte et de ses données (bonus)
+
+### Bonus réalisés
+
+- **Partage par QR code** (bouton QR dans le détail d'une recette) : une recette du catalogue est partagée par son identifiant ; une recette personnelle est contenue entièrement dans le QR code, car son identifiant n'existe pas sur l'autre téléphone. Le scanner propose de l'ajouter. Limites : sans la photo, et 1500 caractères au maximum
+- **Fusion des ingrédients identiques** : vue « Fusionnée » de l'onglet Courses (même nom et même unité)
+- **Export / import JSON** : Mes recettes → Créées par moi. Le fichier importé est validé par garde de type, les doublons sont ignorés, les photos ne sont pas incluses
+- **Tests unitaires** : `npm test`
 
 ## Captures d'écran
 

@@ -14,6 +14,9 @@ function tabIcon(name: IoniconName, focusedName: IoniconName) {
   }
 }
 
+// Onglet ouvert par défaut quand on arrive dans ce groupe (ex. après la connexion).
+export const unstable_settings = { anchor: 'discover' }
+
 export default function TabsLayout() {
   const { colors } = useTheme()
   const { status, loadCatalog } = useRecipesStore(useShallow((state) => ({ status: state.status, loadCatalog: state.loadCatalog })))
@@ -25,6 +28,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,

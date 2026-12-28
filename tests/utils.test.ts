@@ -5,8 +5,11 @@ import recipesJson from '../assets/data/recipes.json'
 import { isRecipe } from '../src/utils/guards'
 import { formatQuantity, scaleQuantity } from '../src/utils/scaleQuantity'
 import { hasErrors, validateRecipeDraft, validateRegister, type RecipeDraft } from '../src/utils/validators'
-import { parseRecipeQrCode } from '../src/utils/qr'
+import { buildCatalogQrCode, buildSharedQrCode, MAX_QR_LENGTH, parseRecipeQrCode, parseSharedQrCode } from '../src/utils/qr'
 import { parseInputDate, toInputDate } from '../src/utils/dates'
+import { mergeIngredients } from '../src/utils/mergeIngredients'
+import { InvalidRecipeFileError, parseRecipesFile, recipeSignature, serializeRecipes } from '../src/utils/recipeTransfer'
+import type { ShoppingItem } from '../src/types/ShoppingItem'
 import { matchesSearch } from '../src/utils/search'
 
 const raw: unknown[] = recipesJson
@@ -74,5 +77,58 @@ describe('QR code, dates, recherche', () => {
     assert.ok(matchesSearch(pates, 'pates'))
     assert.ok(matchesSearch(pates, 'THON'))
     assert.equal(matchesSearch(pates, 'chocolat'), false)
+  })
+})
+
+describe('fusion des ingrédients', () => {
+  const item = (id: string, name: string, quantity: number, unit: string, recipeTitle: string, checked = false): ShoppingItem => ({
+    id, name, quantity, unit, recipeTitle, recipeId: recipeTitle, checked,
+  })
+  it('additionne même nom + même unité, sans tenir compte des accents ni de la casse', () => {
+    const lines = mergeIngredients([item('1', 'Pâtes', 0.1, 'g', 'A', true), item('2', 'pates', 0.2, 'g', 'B')])
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0]?.quantity, 0.3)
+    assert.deepEqual(lines[0]?.itemIds, ['1', '2'])
+    assert.deepEqual(lines[0]?.recipeTitles, ['A', 'B'])
+    assert.equal(lines[0]?.checked, false)
+  })
+  it('ne mélange pas des unités différentes', () => {
+    assert.equal(mergeIngredients([item('1', 'Thon', 200, 'g', 'A'), item('2', 'Thon', 1, 'boîte', 'B')]).length, 2)
+  })
+})
+
+describe('export / import et partage', () => {
+  const recipes = raw.filter(isRecipe)
+  const recipe = recipes[0]
+  assert.ok(recipe)
+
+  it('relit un export à l’identique, sans la photo', () => {
+    const parsed = parseRecipesFile(serializeRecipes(recipes))
+    assert.equal(parsed.invalidCount, 0)
+    assert.deepEqual(parsed.recipes.map(recipeSignature), recipes.map(recipeSignature))
+    assert.ok(parsed.recipes.every((item) => item.image === ''))
+  })
+  it('ignore les recettes invalides et refuse un autre fichier', () => {
+    const file = JSON.stringify({ format: 'cooknote-recipes', version: 1, recipes: [recipe, { title: 'Incomplète' }, null] })
+    assert.equal(parseRecipesFile(file).recipes.length, 1)
+    assert.equal(parseRecipesFile(file).invalidCount, 2)
+    for (const text of ['pas du json', 'null', '[]', '{"recipes":[]}']) {
+      assert.throws(() => parseRecipesFile(text), InvalidRecipeFileError)
+    }
+  })
+  it('partage une recette perso entière par QR code, accents compris', () => {
+    const mine = { ...recipe, title: 'Crème brûlée 🍮', steps: ['Mélanger', 'Cuire'] }
+    const code = buildSharedQrCode(mine)
+    assert.ok(code)
+    assert.match(code, /^[\x20-\x7e]+$/)
+    const read = parseSharedQrCode(code)
+    assert.ok(read)
+    assert.equal(recipeSignature(read), recipeSignature(mine))
+  })
+  it('refuse un QR code trop long ou invalide', () => {
+    assert.equal(buildSharedQrCode({ ...recipe, steps: ['x'.repeat(MAX_QR_LENGTH)] }), null)
+    assert.equal(parseSharedQrCode('cooknote://import/{"title":"x"}'), null)
+    assert.equal(parseSharedQrCode('cooknote://import/abc'), null)
+    assert.equal(parseRecipeQrCode(buildCatalogQrCode(recipe.id)), recipe.id)
   })
 })

@@ -109,10 +109,7 @@ function DiscoverScreen() {
       scroll={false}
       inTabs
       headerRight={
-        <>
-          <IconButton name="qr-code-outline" accessibilityLabel="Scanner un QR code" onPress={() => router.push({ pathname: '/scan', params: { mode: 'detail' } })} />
-          <IconButton name="person-circle-outline" accessibilityLabel="Profil" onPress={() => router.push('/profile')} size={26} />
-        </>
+        <IconButton name="qr-code-outline" variant="surface" accessibilityLabel="Scanner un QR code" onPress={() => router.push({ pathname: '/scan', params: { mode: 'detail' } })} />
       }
     >
       <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>

@@ -26,13 +26,10 @@ function AppLayout({ children, title, subtitle, showBack = false, headerRight, s
   const { colors, isDark } = useTheme()
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: title ? 0 : insets.top }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      {title ? (
-        <View style={{ paddingHorizontal: spacing.lg }}>
-          <Header title={title} subtitle={subtitle} showBack={showBack} right={headerRight} />
-        </View>
-      ) : null}
+      {/* Le Header gère lui-même la zone sûre du haut : sa couleur passe sous la barre d'état. */}
+      {title ? <Header title={title} subtitle={subtitle} showBack={showBack} large={inTabs} right={headerRight} /> : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {scroll ? (
           <ScrollView
@@ -43,7 +40,7 @@ function AppLayout({ children, title, subtitle, showBack = false, headerRight, s
             {children}
           </ScrollView>
         ) : (
-          <View style={{ flex: 1, paddingHorizontal: spacing.lg, paddingBottom: inTabs ? 0 : insets.bottom }}>{children}</View>
+          <View style={{ flex: 1, paddingTop: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: inTabs ? 0 : insets.bottom }}>{children}</View>
         )}
       </KeyboardAvoidingView>
     </View>

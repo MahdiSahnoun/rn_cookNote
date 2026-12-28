@@ -6,6 +6,7 @@ import { matchesSearch } from '@/utils/search'
 import type { Category, Recipe, RecipeInput } from '@/types/Recipe'
 import type { AsyncStatus } from '@/types/Status'
 import { deletePhoto } from '@/utils/photoStorage'
+import { recipeSignature } from '@/utils/recipeTransfer'
 import { getCurrentUserId, useAuthStore } from './useAuthStore'
 import { zustandStorage } from './storage'
 import { EMPTY_LIST, removeUser, updateUserList, type ByUser } from './userData'
@@ -32,6 +33,8 @@ type RecipesActions = {
   getRecipesByCategory: (category: Category) => Promise<Recipe[]>
   getRecipeById: (id: string) => Promise<Recipe>
   addRecipe: (input: RecipeInput) => Recipe | null
+  // Ajoute les recettes absentes et renvoie celles réellement ajoutées.
+  importRecipes: (inputs: readonly RecipeInput[]) => Recipe[]
   updateRecipe: (id: string, input: RecipeInput) => void
   deleteRecipe: (id: string) => void
   setSimulateErrors: (enabled: boolean) => void
@@ -111,6 +114,21 @@ export const useRecipesStore = create<RecipesStore>()(
           const recipe: Recipe = { ...input, id: `u-${randomUUID()}` }
           set((state) => ({ customByUser: updateUserList(state.customByUser, userId, (list) => [recipe, ...list]) }))
           return recipe
+        },
+
+        importRecipes: (inputs) => {
+          const userId = getCurrentUserId()
+          if (!userId) return []
+          const known = new Set(myRecipes().map(recipeSignature))
+          const added: Recipe[] = []
+          for (const input of inputs) {
+            const signature = recipeSignature(input)
+            if (known.has(signature)) continue
+            known.add(signature)
+            added.push({ ...input, id: `u-${randomUUID()}` })
+          }
+          set((state) => ({ customByUser: updateUserList(state.customByUser, userId, (list) => [...added, ...list]) }))
+          return added
         },
 
         updateRecipe: (id, input) => {

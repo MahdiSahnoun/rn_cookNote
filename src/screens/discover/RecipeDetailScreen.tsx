@@ -10,6 +10,7 @@ import RecipeImage from '@/components/molecules/RecipeImage'
 import SegmentedControl from '@/components/molecules/SegmentedControl'
 import ServingsSelector from '@/components/molecules/ServingsSelector'
 import StateView from '@/components/molecules/StateView'
+import ShareRecipeModal from '@/components/organisms/ShareRecipeModal'
 import AppLayout from '@/components/templates/AppLayout'
 import { getErrorMessage, useAsync } from '@/hooks/useAsync'
 import type { RecipeDetailParams } from '@/navigation/types'
@@ -122,6 +123,7 @@ function RecipeDetailScreen() {
   const getRecipeById = useRecipesStore((state) => state.getRecipeById)
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
   const isFavorite = useIsFavorite(id)
+  const [sharing, setSharing] = useState(false)
   // Une recette perso est lue directement dans le store : elle se met à jour après modification.
   const myRecipe = useMyRecipes().find((recipe) => recipe.id === id)
 
@@ -149,16 +151,21 @@ function RecipeDetailScreen() {
       showBack
       headerRight={
         recipe ? (
-          <IconButton
-            name={isFavorite ? 'heart' : 'heart-outline'}
-            color={isFavorite ? colors.danger : colors.text}
-            accessibilityLabel={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            onPress={() => toggleFavorite(recipe.id)}
-          />
+          <>
+            <IconButton name="qr-code-outline" variant="surface" accessibilityLabel="Partager la recette par QR code" onPress={() => setSharing(true)} />
+            <IconButton
+              name={isFavorite ? 'heart' : 'heart-outline'}
+              variant="surface"
+              color={isFavorite ? colors.danger : colors.text}
+              accessibilityLabel={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              onPress={() => toggleFavorite(recipe.id)}
+            />
+          </>
         ) : undefined
       }
     >
       {renderContent()}
+      {recipe ? <ShareRecipeModal recipe={recipe} isMine={Boolean(myRecipe)} visible={sharing} onClose={() => setSharing(false)} /> : null}
     </AppLayout>
   )
 }

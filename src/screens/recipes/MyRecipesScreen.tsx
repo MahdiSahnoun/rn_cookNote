@@ -2,11 +2,13 @@ import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
+import Button from '@/components/atoms/Button'
 import IconButton from '@/components/atoms/IconButton'
 import SegmentedControl from '@/components/molecules/SegmentedControl'
 import StateView from '@/components/molecules/StateView'
 import RecipeList from '@/components/organisms/RecipeList'
 import AppLayout from '@/components/templates/AppLayout'
+import { useRecipeTransfer } from '@/hooks/useRecipeTransfer'
 import { useFavoriteIds } from '@/store/useFavoritesStore'
 import { useMyRecipes, useRecipesStore } from '@/store/useRecipesStore'
 import { spacing } from '@/theme/colors'
@@ -27,6 +29,7 @@ function MyRecipesScreen() {
   const [segment, setSegment] = useState<Segment>('favorites')
   const favoriteIds = useFavoriteIds()
   const myRecipes = useMyRecipes()
+  const { busy, exportRecipes, importFromFile } = useRecipeTransfer()
   const { catalog, status, error, loadCatalog } = useRecipesStore(
     useShallow((state) => ({ catalog: state.catalog, status: state.status, error: state.error, loadCatalog: state.loadCatalog })),
   )
@@ -42,11 +45,17 @@ function MyRecipesScreen() {
       title="Mes recettes"
       scroll={false}
       inTabs
-      headerRight={<IconButton name="add-circle" size={30} accessibilityLabel="Créer une recette" onPress={() => router.push('/recipes/form')} />}
+      headerRight={<IconButton name="add" variant="primary" size={26} accessibilityLabel="Créer une recette" onPress={() => router.push('/recipes/form')} />}
     >
       <View style={{ marginBottom: spacing.md }}>
         <SegmentedControl options={SEGMENTS} value={segment} onChange={setSegment} />
       </View>
+      {segment === 'mine' ? (
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+          <Button title="Importer" icon="download-outline" variant="secondary" compact style={{ flex: 1 }} onPress={() => void importFromFile()} disabled={busy} />
+          <Button title="Exporter" icon="share-outline" variant="secondary" compact style={{ flex: 1 }} onPress={() => void exportRecipes(myRecipes)} disabled={busy || myRecipes.length === 0} />
+        </View>
+      ) : null}
       {segment === 'favorites' ? (
         <RecipeList
           recipes={favorites}

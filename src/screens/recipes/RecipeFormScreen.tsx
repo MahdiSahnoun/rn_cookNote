@@ -66,7 +66,10 @@ function RecipeFormScreen() {
   const [draft, setDraft] = useState<RecipeDraft>(() => toDraft(existing))
   const [category, setCategory] = useState<Category>(existing?.category ?? 'plat')
   const [difficulty, setDifficulty] = useState<Difficulty>(existing?.difficulty ?? 'facile')
-  const [errors, setErrors] = useState<RecipeDraftErrors>({})
+  // Erreurs affichées après un premier essai, puis recalculées à chaque saisie :
+  // le message disparaît dès que le champ est corrigé.
+  const [submitted, setSubmitted] = useState(false)
+  const errors: RecipeDraftErrors = submitted ? validateRecipeDraft(draft) : {}
   const [cameraOpen, setCameraOpen] = useState(false)
   const photo = usePickImage(existing?.image || null)
 
@@ -83,9 +86,8 @@ function RecipeFormScreen() {
   const removeStep = (key: string) => setDraft((current) => ({ ...current, steps: current.steps.filter((step) => step.key !== key) }))
 
   const onSave = () => {
-    const validation = validateRecipeDraft(draft)
-    setErrors(validation)
-    if (hasErrors(validation)) {
+    setSubmitted(true)
+    if (hasErrors(validateRecipeDraft(draft))) {
       Alert.alert('Formulaire incomplet', 'Vérifiez les champs signalés en rouge.')
       return
     }

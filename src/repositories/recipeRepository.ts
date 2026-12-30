@@ -85,9 +85,11 @@ export const recipeRepository = {
     return simulateRequest(() => catalog.filter((recipe) => matchesSearch(recipe, text)))
   },
 
-  getRandom(): Promise<Recipe> {
+  // excludeId : recette déjà affichée, pour que « Une autre » en change toujours.
+  getRandom(excludeId?: string): Promise<Recipe> {
     return simulateRequest(() => {
-      const recipe = catalog[Math.floor(Math.random() * catalog.length)]
+      const candidates = catalog.filter((item) => item.id !== excludeId)
+      const recipe = candidates[Math.floor(Math.random() * candidates.length)]
       if (!recipe) throw new Error('Le catalogue est vide.')
       return recipe
     })

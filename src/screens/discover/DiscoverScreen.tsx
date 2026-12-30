@@ -105,7 +105,7 @@ function DiscoverScreen() {
   return (
     <AppLayout
       title={`Bonjour ${user?.name ?? ''}`}
-      subtitle="Qu'est-ce qu'on cuisine aujourd'hui ?"
+      subtitle="On cuisine quoi aujourd'hui ?"
       scroll={false}
       inTabs
       headerRight={

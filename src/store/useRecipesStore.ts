@@ -80,7 +80,7 @@ export const useRecipesStore = create<RecipesStore>()(
         drawDailyRecipe: async () => {
           set({ dailyStatus: 'loading', dailyError: null })
           try {
-            const recipe = await recipeRepository.getRandom()
+            const recipe = await recipeRepository.getRandom(get().dailyRecipe?.id)
             set({ dailyRecipe: recipe, dailyStatus: 'success' })
           } catch (error) {
             set({ dailyStatus: 'error', dailyError: errorMessage(error) })
